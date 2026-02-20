@@ -20,7 +20,7 @@ jobs:
           - os: ubuntu-latest
             artifact: HashForge-TUI-linux-x64.tar.gz
             binary: HashForge-TUI
-          - os: macos-13
+          - os: macos-15-intel
             artifact: HashForge-TUI-macos-x64.tar.gz
             binary: HashForge-TUI
           - os: macos-14
