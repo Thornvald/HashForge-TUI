@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: HashForge-TUI-windows-x64.zip
+            binary: HashForge-TUI.exe
+          - os: ubuntu-latest
+            artifact: HashForge-TUI-linux-x64.tar.gz
+            binary: HashForge-TUI
+          - os: macos-13
+            artifact: HashForge-TUI-macos-x64.tar.gz
+            binary: HashForge-TUI
+          - os: macos-14
+            artifact: HashForge-TUI-macos-arm64.tar.gz
+            binary: HashForge-TUI
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target/release/${{ matrix.binary }}" "dist/${{ matrix.binary }}"
+          Compress-Archive -Path "dist/${{ matrix.binary }}" -DestinationPath "dist/${{ matrix.artifact }}" -Force
+
+      - name: Package (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.binary }}" "dist/${{ matrix.binary }}"
+          chmod +x "dist/${{ matrix.binary }}"
+          tar -czf "dist/${{ matrix.artifact }}" -C dist "${{ matrix.binary }}"
+
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.artifact }}
